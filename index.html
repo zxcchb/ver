@@ -477,6 +477,16 @@
         border-radius: 2px;
         background: linear-gradient(180deg, #8b5cf6, #ec4899);
       }
+      .sec-stat {
+        font-size: .74rem;
+        color: var(--text-3);
+        white-space: nowrap;
+        letter-spacing: .02em;
+      }
+      .sec-stat b {
+        color: var(--text-2);
+        font-weight: 650;
+      }
 
       /* 进度条（焦点卡与行共用） */
       .bar {
@@ -1191,7 +1201,7 @@
           >
           <button class="qclear" id="qclear" title="清空搜索">✕</button>
         </div>
-        <button class="icon-btn" id="refresh" title="重新拉取全量官方视频">
+        <button class="icon-btn" id="refresh" title="获取最新视频">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M23 4v6h-6M1 20v-6h6" />
             <path d="M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15" />
@@ -1223,7 +1233,13 @@
       </header>
 
       <section class="sec">
-        <div class="sec-head"><h2>版本更新日历</h2></div>
+        <div class="sec-head">
+          <h2>版本更新日历</h2>
+          <span class="sec-stat num" title="站点统计">
+            <b id="vercount_value_site_uv">--</b> 位访客 ·
+            <b id="vercount_value_site_pv">--</b> 次访问
+          </span>
+        </div>
         <div id="verlist"></div>
       </section>
 
@@ -2307,5 +2323,6 @@
       setInterval(renderDashboard, 600000);
       load(false);
     </script>
+    <script defer src="https://events.vercount.one/js"></script>
   </body>
 </html>
