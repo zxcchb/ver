@@ -1335,6 +1335,9 @@
           start: "2026-09-24",
           next: "9.2",
           nextDate: "2026-11-26",
+          // 各「大版本」的收尾小版本号（x.N 的 N）；查不到的走 fallbackMinor
+          ends: {},
+          fallbackMinor: 9,
           cycle: 63,
           updateTime: "06:00",
           pvKind: "irregular",
@@ -1349,6 +1352,9 @@
           start: "2026-11-04",
           next: "7.3",
           nextDate: "2026-12-16",
+          // 1.x 到 1.6；2.x~5.x 到 x.8；6.x 只到 6.7（月之八）→ 7.0
+          ends: { 1: 6, 2: 8, 3: 8, 4: 8, 5: 8, 6: 7 },
+          fallbackMinor: 8,
           cycle: 42,
           updateTime: "06:00",
           pvKind: "live",
@@ -1373,6 +1379,9 @@
           start: "2026-11-11",
           next: "4.8",
           nextDate: "2026-12-23",
+          // 1.x 到 1.6；2.x 到 2.7；3.x 到 3.8；4.x 到 4.8 → 5.0
+          ends: { 1: 6, 2: 7, 3: 8, 4: 8 },
+          fallbackMinor: 8,
           cycle: 42,
           updateTime: "06:00",
           pvKind: "live",
@@ -1396,6 +1405,9 @@
           start: "2026-10-21",
           next: "3.4",
           nextDate: "2026-12-02",
+          // 1.x 到 1.7；2.x 到 2.8 → 3.0；3.x 收尾待定
+          ends: { 1: 7, 2: 8 },
+          fallbackMinor: 8,
           cycle: 42,
           updateTime: "06:00",
           pvKind: "live",
@@ -1428,9 +1440,11 @@
         `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       const fmtShort = d =>
         `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      const bump = v => {
+      // 版本号进位：每个大版本自己的收尾小版本号不同（如星铁 4.8→5.0、原神 6.7→7.0）
+      const bump = (g, v) => {
         const [a, b] = v.split(".").map(Number);
-        return b < 9 ? `${a}.${b + 1}` : `${a + 1}.0`;
+        const last = (g.ends && g.ends[a]) ?? g.fallbackMinor ?? 8;
+        return b < last ? `${a}.${b + 1}` : `${a + 1}.0`;
       };
       const first = v =>
         !v
@@ -1474,16 +1488,40 @@
 
       function getTimeline(g) {
         const now = new Date();
-        let start = at(g.start, g.updateTime),
+        // 可选 plan：显式列出「版本号 + 上线日」，优先级高于 cur/next 与周期估算。
+        // 只往 plan 里补已公布的新版本即可，日期与版本号都不靠猜。
+        const plan = (g.plan || [])
+          .map(p => ({ v: p.v, dt: at(p.d, g.updateTime) }))
+          .sort((x, y) => x.dt - y.dt);
+
+        let i = -1;
+        for (let k = 0; k < plan.length; k++) if (plan[k].dt <= now) i = k;
+
+        let start, cur, next, nextDt;
+        if (i >= 0) {
+          cur = plan[i].v;
+          start = plan[i].dt;
+          if (plan[i + 1]) {
+            next = plan[i + 1].v;
+            nextDt = plan[i + 1].dt;
+          } else {
+            nextDt = addDays(start, g.cycle);
+            next = bump(g, cur);
+          }
+        } else {
+          // 未配 plan（或第一项还没上线）：退回 cur/start/next/nextDate
           cur = g.cur;
-        let nextDt = at(g.nextDate, g.updateTime),
-          next = g.next,
-          guard = 0;
+          start = at(g.start, g.updateTime);
+          next = g.next;
+          nextDt = at(g.nextDate, g.updateTime);
+        }
+
+        let guard = 0;
         while (nextDt <= now && guard++ < 100) {
           start = nextDt;
           cur = next;
           nextDt = addDays(nextDt, g.cycle);
-          next = bump(next);
+          next = bump(g, cur);
         }
         const pvDt =
           g.pvKind === "live" ? at(fmtFull(addDays(nextDt, -g.pvOffset)), g.pvTime) : null;
