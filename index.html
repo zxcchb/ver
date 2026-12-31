@@ -2283,15 +2283,20 @@
           }
           closeModal();
         }
-        // 弹窗开着时 ←/→ 切换视频（视频获得焦点时让给原生进度微调）
+        // 弹窗开着时：正在播放 → ←/→ 快进快退；暂停/未开始 → 切上/下一个视频
         if (modalOpen && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
-          if (
-            /INPUT|TEXTAREA|SELECT|VIDEO/.test(
-              (document.activeElement && document.activeElement.tagName) || ""
-            )
-          )
+          const tag = (document.activeElement || {}).tagName || "";
+          if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
+          const p = $("#player");
+          // 正在播放（或 video 已聚焦）→ 快进快退
+          if (tag === "VIDEO" || (p && !p.paused && p.readyState > 0)) {
+            if (tag === "VIDEO") return;          // 聚焦在 video 上，交给浏览器原生 ±5s
+            e.preventDefault();
+            const d = e.key === "ArrowRight" ? 1 : -1;
+            p.currentTime = Math.max(0, Math.min(p.duration || Infinity, (p.currentTime || 0) + 5 * d));
             return;
-          navModal(e.key === "ArrowLeft" ? -1 : 1);
+          }
+          navModal(e.key === "ArrowLeft" ? -1 : 1); // 没在播 → 翻视频
         }
         // "/" 聚焦搜索框（弹窗开着时不抢焦点）
         if (
